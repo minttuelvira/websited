@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>for you</title>
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --paper:#FBF6EF;
+    --ink:#2B2A4C;
+    --rose:#E8879B;
+    --rose-dark:#C85C74;
+    --sage:#8FAE83;
+    --butter:#F4C95D;
+    --coral:#F2704F;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0;
+    height:100%;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Quicksand', sans-serif;
+    overflow:hidden;
+  }
+
+  body{
+    background-image:radial-gradient(circle, rgba(43,42,76,0.06) 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+
+  h1,h2,.hand{
+    font-family:'Caveat', cursive;
+    font-weight:700;
+  }
+
+  button{
+    font-family:'Quicksand', sans-serif;
+    cursor:pointer;
+    border:none;
+  }
+
+
+  #floaters{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index:0;
+  }
+  .floater{
+    position:absolute;
+    bottom:-40px;
+    font-size:20px;
+    opacity:0.35;
+    animation-name:drift;
+    animation-timing-function:ease-in;
+    animation-iteration-count:infinite;
+  }
+  @keyframes drift{
+    0%{ transform:translateY(0) translateX(0) rotate(0deg); opacity:0; }
+    10%{ opacity:0.35; }
+    100%{ transform:translateY(-110vh) translateX(20px) rotate(25deg); opacity:0; }
+  }
+
+  .screen{
+    position:fixed;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:18px;
+    text-align:center;
+    padding:24px;
+    z-index:1;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.5s ease;
+  }
+  .screen.active{
+    opacity:1;
+    pointer-events:auto;
+    z-index:2;
+  }
+
+  .eyebrow{
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:0.14em;
+    color:var(--rose-dark);
+    font-weight:600;
+    margin:0 0 6px;
+  }
+
+
+  .envelope-wrap{ perspective:1000px; }
+  .envelope{
+    position:relative;
+    width:260px;
+    height:170px;
+    cursor:pointer;
+    transform:rotate(-2deg);
+    transition:transform 0.25s ease;
+  }
+  .envelope:hover{ transform:rotate(-2deg) translateY(-4px); }
+  .env-body{
+    position:absolute; inset:0;
+    background:#fff;
+    border:2px solid var(--ink);
+    border-radius:6px;
+  }
+  .env-flap{
+    position:absolute; top:0; left:0; right:0; height:0;
+    border-left:130px solid transparent;
+    border-right:130px solid transparent;
+    border-top:95px solid var(--rose);
+    transform-origin:top;
+    transition:transform 0.7s ease;
+    z-index:2;
+  }
+  .envelope.opened .env-flap{ transform:rotateX(180deg); }
+  .seal{
+    position:absolute; top:58px; left:50%;
+    transform:translate(-50%,0);
+    width:44px; height:44px;
+    background:var(--coral);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:20px; z-index:3;
+    box-shadow:0 2px 0 rgba(0,0,0,0.15);
+    transition:opacity 0.3s ease;
+  }
+  .envelope.opened .seal{ opacity:0; }
+  .env-to{
+    position:absolute; bottom:26px; left:0; right:0;
+    text-align:center; font-size:26px; color:var(--ink);
+  }
+  .hint{ font-size:16px; color:var(--ink); opacity:0.65; margin:0; }
+
+  .note-card{
+    max-width:440px;
+    background:#fff;
+    border:2px solid var(--ink);
+    border-radius:16px;
+    padding:26px 28px;
+    opacity:0;
+    transform:translateY(10px);
+    transition:opacity 0.5s ease, transform 0.5s ease;
+  }
+  .note-card.show{ opacity:1; transform:translateY(0); }
+  .note-card p{ font-size:18px; line-height:1.6; margin:0 0 18px; }
+  .go-btn{
+    background:var(--ink);
+    color:var(--paper);
+    padding:10px 20px;
+    border-radius:999px;
+    font-weight:600;
+    font-size:14px;
+    transition:transform 0.15s ease;
+  }
+  .go-btn:active{ transform:scale(0.95); }
+
+  h2.screen-title{ font-size:34px; margin:0; }
+  .game-box{
+    position:relative;
+    width:min(90vw, 460px);
+    height:280px;
+    background:#fff;
+    border:2px solid var(--ink);
+    border-radius:18px;
+    overflow:hidden;
+  }
+  .game-caption{
+    position:absolute; top:14px; left:0; right:0;
+    text-align:center; font-size:14px; color:var(--ink); opacity:0.6;
+    z-index:2; pointer-events:none;
+  }
+  #heart-btn{
+    position:absolute;
+    width:64px; height:64px;
+    border-radius:50%;
+    background:var(--rose);
+    color:#fff;
+    font-size:26px;
+    display:flex; align-items:center; justify-content:center;
+    transition:top 0.28s ease, left 0.28s ease, transform 0.2s ease;
+    z-index:1;
+  }
+  #heart-btn:active{ transform:scale(0.9); }
+  #heart-btn.settled{ animation:pulse 1s ease-in-out infinite; }
+  @keyframes pulse{
+    0%,100%{ transform:scale(1); }
+    50%{ transform:scale(1.12); }
+  }
+  .caught-msg{
+    position:absolute; inset:0;
+    display:none; align-items:center; justify-content:center;
+    flex-direction:column; gap:12px; text-align:center; padding:24px;
+    background:rgba(251,246,239,0.97);
+    z-index:3;
+  }
+  .caught-msg.show{ display:flex; }
+  .caught-msg .hand{ font-size:32px; }
+  .confetti{
+    position:absolute; top:-10px; font-size:18px; z-index:4;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{ to{ transform:translateY(320px) rotate(360deg); opacity:0; } }
+
+  .maze-wrap{
+    position:relative;
+  }
+  .maze-grid{
+    display:grid;
+  }
+  .maze-cell{
+    width:30px;
+    height:30px;
+    background:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:16px;
+  }
+  .maze-cell.player{
+    background:var(--rose);
+    border-radius:50%;
+  }
+  .maze-cell.target{
+    background:var(--butter);
+  }
+  .dpad{
+    display:grid;
+    grid-template-columns:repeat(3, 44px);
+    grid-template-rows:repeat(2, 44px);
+    gap:6px;
+    margin-top:4px;
+  }
+  .dpad button{
+    background:#fff;
+    border:2px solid var(--ink);
+    border-radius:10px;
+    font-size:16px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .dpad button:active{ transform:scale(0.9); }
+  #dpad-up{ grid-column:2; grid-row:1; }
+  #dpad-left{ grid-column:1; grid-row:2; }
+  #dpad-down{ grid-column:2; grid-row:2; }
+  #dpad-right{ grid-column:3; grid-row:2; }
+  .maze-hint{ font-size:13px; color:var(--ink); opacity:0.6; margin:0; }
+  .maze-success{
+    position:absolute; inset:0;
+    display:none; align-items:center; justify-content:center;
+    flex-direction:column; gap:12px; text-align:center; padding:16px;
+    background:rgba(251,246,239,0.97);
+    border-radius:10px;
+    z-index:3;
+  }
+  .maze-success.show{ display:flex; }
+
+  /* ---------- quiz screen ---------- */
+  .quiz-box{
+    width:min(90vw, 460px);
+    background:#fff;
+    border:2px solid var(--ink);
+    border-radius:18px;
+    padding:24px;
+  }
+  .quiz-progress{
+    font-size:13px;
+    color:var(--ink);
+    opacity:0.6;
+    margin:0 0 10px;
+  }
+  .quiz-question{
+    font-size:20px;
+    font-weight:600;
+    margin:0 0 18px;
+  }
+  .quiz-options{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .quiz-option{
+    background:var(--paper);
+    border:2px solid var(--ink);
+    border-radius:12px;
+    padding:12px 16px;
+    font-size:15px;
+    font-weight:500;
+    text-align:left;
+    color:var(--ink);
+    transition:background 0.2s ease, transform 0.1s ease;
+  }
+  .quiz-option:active{ transform:scale(0.98); }
+  .quiz-option.correct{
+    background:var(--sage);
+    border-color:var(--sage);
+    color:#1c2b16;
+  }
+  .quiz-option.wrong{
+    background:var(--coral);
+    border-color:var(--coral);
+    color:#fff;
+  }
+  .quiz-option:disabled{ cursor:default; }
+  .quiz-result{
+    text-align:center;
+  }
+  .quiz-score{
+    font-size:52px;
+    margin:4px 0;
+  }
+  .quiz-verdict{
+    font-size:17px;
+    margin:0 0 20px;
+  }
+
+  /* ---------- password screen ---------- */
+  .pin-row{
+    display:flex;
+    gap:10px;
+  }
+  .pin-box{
+    width:44px; height:56px;
+    text-align:center;
+    font-size:24px;
+    font-family:'Quicksand', sans-serif;
+    border:2px solid var(--ink);
+    border-radius:10px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .pin-box:focus{
+    outline:none;
+    border-color:var(--rose-dark);
+  }
+  .pin-row.shake{
+    animation:shake 0.4s ease;
+  }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-8px); }
+    40%{ transform:translateX(8px); }
+    60%{ transform:translateX(-6px); }
+    80%{ transform:translateX(6px); }
+  }
+  .pin-hint{ font-size:14px; color:var(--ink); opacity:0.6; margin:0; }
+  .pin-error{
+    font-size:14px;
+    color:var(--coral);
+    font-weight:600;
+    height:18px;
+    margin:0;
+  }
+
+  /* ---------- final screen ---------- */
+  .final-hearts{ font-size:44px; }
+  h1.big-love{
+    font-size:64px;
+    margin:6px 0;
+  }
+  .final-note{
+    font-size:18px;
+    max-width:440px;
+    line-height:1.6;
+    margin:0;
+  }
+  .signoff{
+    margin-top:10px;
+    font-size:20px;
+    font-family:'Caveat', cursive;
+  }
+  .music-toggle{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:#fff;
+    border:2px solid var(--ink);
+    padding:8px 16px;
+    border-radius:999px;
+    font-size:14px;
+    font-weight:600;
+    margin-top:6px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .floater, #heart-btn.settled, .confetti, .pin-row.shake{
+      animation:none !important;
+      transition:none !important;
+    }
+  }
+
+  @media (max-width:480px){
+    h1.big-love{ font-size:48px; }
+    .envelope{ width:220px; height:150px; }
+    .env-flap{ border-left-width:110px; border-right-width:110px; border-top-width:80px; }
+    .pin-box{ width:36px; height:48px; font-size:20px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="floaters"></div>
+
+<section class="screen active" id="screen-password">
+  <p class="eyebrow">♡</p>
+  <h2 class="screen-title hand">salainen koodi :></h2>
+  <p class="pin-hint">vihje: päivämäärä</p>
+  <div class="pin-row" id="pin-row">
+    <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" data-idx="0">
+    <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" data-idx="1">
+    <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" data-idx="2">
+    <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" data-idx="3">
+    <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" data-idx="4">
+    <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" data-idx="5">
+  </div>
+  <p class="pin-error" id="pin-error"></p>
+</section>
+
+<section class="screen" id="screen-envelope">
+  <div class="envelope-wrap">
+    <div class="envelope" id="envelope">
+      <div class="env-body"></div>
+      <div class="env-flap"></div>
+      <div class="seal">♥</div>
+      <div class="env-to hand">for you</div>
+    </div>
+  </div>
+  <p class="hint" id="envelope-hint">(paina kirjeestä)</p>
+
+  <div class="note-card" id="note-card">
+    <p class="eyebrow">♡</p>
+    <p>Heipsun tein tälläsen ku oli tylsää :D</p>
+    <button class="go-btn" id="to-game-btn">jatka →</button>
+  </div>
+</section>
+
+<section class="screen" id="screen-game">
+  <p class="eyebrow">1.</p>
+  <h2 class="screen-title hand">nappaa sydän</h2>
+  <div class="game-box" id="game-box">
+    <p class="game-caption" id="game-caption">paina sydämestä</p>
+    <div id="heart-btn">♥</div>
+    <div class="caught-msg" id="caught-msg">
+      <div class="hand">sait sen kiinni :O</div>
+      <p style="margin:0; font-size:15px;">(ofc sait)</p>
+      <button class="go-btn" id="to-maze-btn">jatka →</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="screen-maze">
+  <p class="eyebrow">2.</p>
+  <h2 class="screen-title hand">sokkelo :></h2>
+  <p class="maze-hint">nuolinäppäimet, wasd tai noi alla olevat napit</p>
+  <div class="maze-wrap">
+    <div class="maze-grid" id="maze-grid"></div>
+    <div class="maze-success" id="maze-success">
+      <div class="hand" style="font-size:28px;">löysit perille :O</div>
+      <button class="go-btn" id="maze-to-quiz-btn">jatka →</button>
+    </div>
+  </div>
+  <div class="dpad">
+    <button id="dpad-up" aria-label="up">↑</button>
+    <button id="dpad-left" aria-label="left">←</button>
+    <button id="dpad-down" aria-label="down">↓</button>
+    <button id="dpad-right" aria-label="right">→</button>
+  </div>
+</section>
+
+
+<section class="screen" id="screen-quiz">
+  <p class="eyebrow">3.</p>
+  <h2 class="screen-title hand">quiz time</h2>
+  <div class="quiz-box" id="quiz-box">
+    <div id="quiz-question-view">
+      <p class="quiz-progress" id="quiz-progress">1/10</p>
+      <p class="quiz-question" id="quiz-question-text"></p>
+      <div class="quiz-options" id="quiz-options"></div>
+    </div>
+    <div class="quiz-result" id="quiz-result" style="display:none;">
+      <p class="eyebrow">pisteet</p>
+      <p class="quiz-score hand" id="quiz-score-text">0/10</p>
+      <p class="quiz-verdict" id="quiz-verdict"></p>
+      <button class="go-btn" id="quiz-to-final-btn">jatka →</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="screen-final">
+  <div class="final-hearts">♥ ♡ ♥</div>
+  <h1 class="big-love hand">I love you.</h1>
+  <p class="final-note">
+    <!-- viesti -->
+    pääsit kaikki läpi :>
+  </p>
+  <p class="signoff hand"><!-- yourName --> ♡: minttu</p>
+  <button class="music-toggle" id="music-toggle">♪ hiljennä musiikki</button>
+</section>
+
+<script>
+(function(){
+
+  var floaters = document.getElementById('floaters');
+  var symbols = ['♥','✦','♡'];
+  for(var i=0;i<16;i++){
+    var f = document.createElement('div');
+    f.className = 'floater';
+    f.textContent = symbols[Math.floor(Math.random()*symbols.length)];
+    f.style.left = (Math.random()*100) + 'vw';
+    f.style.fontSize = (14 + Math.random()*16) + 'px';
+    f.style.animationDuration = (10 + Math.random()*12) + 's';
+    f.style.animationDelay = (Math.random()*14) + 's';
+    floaters.appendChild(f);
+  }
+
+  setTimeout(function(){
+    var firstPin = document.querySelector('.pin-box[data-idx="0"]');
+    if(firstPin) firstPin.focus();
+  }, 300);
+
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(function(s){
+      s.classList.remove('active');
+    });
+    document.getElementById(id).classList.add('active');
+  }
+
+  var envelope = document.getElementById('envelope');
+  var envelopeHint = document.getElementById('envelope-hint');
+  var noteCard = document.getElementById('note-card');
+
+  envelope.addEventListener('click', function(){
+    if(envelope.classList.contains('opened')) return;
+    envelope.classList.add('opened');
+    envelopeHint.style.opacity = '0';
+    setTimeout(function(){
+      noteCard.classList.add('show');
+    }, 500);
+  });
+
+  document.getElementById('to-game-btn').addEventListener('click', function(){
+    showScreen('screen-game');
+  });
+
+  var box = document.getElementById('game-box');
+  var heart = document.getElementById('heart-btn');
+  var caption = document.getElementById('game-caption');
+  var caughtMsg = document.getElementById('caught-msg');
+  var dodges = 0;
+  var maxDodges = 5;
+  var caught = false;
+
+  function placeHeart(x, y){
+    var bw = box.clientWidth, bh = box.clientHeight;
+    var hw = 64, hh = 64;
+    var left = Math.max(8, Math.min(bw - hw - 8, x - hw/2));
+    var top = Math.max(40, Math.min(bh - hh - 8, y - hh/2));
+    heart.style.left = left + 'px';
+    heart.style.top = top + 'px';
+  }
+  function randomPlace(){
+    var bw = box.clientWidth, bh = box.clientHeight;
+    placeHeart(20 + Math.random()*(bw-40), 60 + Math.random()*(bh-100));
+  }
+
+  // place once box has real size
+  setTimeout(function(){ placeHeart(box.clientWidth/2, box.clientHeight/2 + 20); }, 50);
+
+  box.addEventListener('mousemove', function(e){
+    if(caught || dodges >= maxDodges) return;
+    var rect = box.getBoundingClientRect();
+    var mx = e.clientX - rect.left;
+    var my = e.clientY - rect.top;
+    var hr = heart.getBoundingClientRect();
+    var hx = hr.left - rect.left + hr.width/2;
+    var hy = hr.top - rect.top + hr.height/2;
+    var dist = Math.hypot(mx-hx, my-hy);
+    if(dist < 70){
+      dodges++;
+      randomPlace();
+      if(dodges >= maxDodges){
+        heart.classList.add('settled');
+        caption.textContent = 'okei voit nyt napata sen';
+      } else {
+        caption.textContent = 'nice try (' + dodges + '/' + maxDodges + ')';
+      }
+    }
+  });
+
+  function spawnConfetti(){
+    var syms = ['♥','✦','🎉','♡'];
+    for(var i=0;i<24;i++){
+      var c = document.createElement('div');
+      c.className = 'confetti';
+      c.textContent = syms[Math.floor(Math.random()*syms.length)];
+      c.style.left = (Math.random()*100) + '%';
+      c.style.animationDuration = (0.9 + Math.random()*0.8) + 's';
+      c.style.color = ['#E8879B','#F4C95D','#9CAF88','#F2704F'][Math.floor(Math.random()*4)];
+      box.appendChild(c);
+      (function(el){ setTimeout(function(){ el.remove(); }, 2000); })(c);
+    }
+  }
+
+  heart.addEventListener('click', function(){
+    if(caught) return;
+    caught = true;
+    spawnConfetti();
+    caption.textContent = '';
+    heart.style.display = 'none';
+    caughtMsg.classList.add('show');
+  });
+
+  document.getElementById('to-maze-btn').addEventListener('click', function(){
+    showScreen('screen-maze');
+  });
+
+  /* ---------- screen 4: tiny maze (real generated maze, has dead ends) ---------- */
+  var mazeRows = 9;
+  var mazeCols = 9;
+
+  var mazeCellsData = [];
+  for(var r=0;r<mazeRows;r++){
+    var rowData = [];
+    for(var c=0;c<mazeCols;c++){
+      rowData.push({ visited:false, walls:{top:true,right:true,bottom:true,left:true} });
+    }
+    mazeCellsData.push(rowData);
+  }
+
+  var directions = [
+    {dr:-1, dc:0, wall:'top', opp:'bottom'},
+    {dr:0, dc:1, wall:'right', opp:'left'},
+    {dr:1, dc:0, wall:'bottom', opp:'top'},
+    {dr:0, dc:-1, wall:'left', opp:'right'}
+  ];
+
+  function shuffleArr(arr){
+    for(var i=arr.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t=arr[i]; arr[i]=arr[j]; arr[j]=t;
+    }
+    return arr;
+  }
+
+  // recursive backtracker: carves a perfect maze (one unique path between
+  // any two cells, full of dead ends) starting from the top-left corner
+  (function generateMaze(){
+    var stack = [{row:0, col:0}];
+    mazeCellsData[0][0].visited = true;
+    while(stack.length){
+      var current = stack[stack.length - 1];
+      var dirs = shuffleArr(directions.slice());
+      var moved = false;
+      for(var i=0;i<dirs.length;i++){
+        var d = dirs[i];
+        var nr = current.row + d.dr;
+        var nc = current.col + d.dc;
+        if(nr>=0 && nr<mazeRows && nc>=0 && nc<mazeCols && !mazeCellsData[nr][nc].visited){
+          mazeCellsData[current.row][current.col].walls[d.wall] = false;
+          mazeCellsData[nr][nc].walls[d.opp] = false;
+          mazeCellsData[nr][nc].visited = true;
+          stack.push({row:nr, col:nc});
+          moved = true;
+          break;
+        }
+      }
+      if(!moved) stack.pop();
+    }
+  })();
+
+  var playerPos = {row:0, col:0};
+  var targetPos = {row:mazeRows-1, col:mazeCols-1};
+  var mazeSolved = false;
+
+  var mazeGrid = document.getElementById('maze-grid');
+  var mazeSuccess = document.getElementById('maze-success');
+  mazeGrid.style.gridTemplateColumns = 'repeat(' + mazeCols + ', 30px)';
+
+  var mazeCellEls = [];
+  for(var r=0;r<mazeRows;r++){
+    var rowEls = [];
+    for(var c=0;c<mazeCols;c++){
+      var cellEl = document.createElement('div');
+      cellEl.className = 'maze-cell';
+      mazeGrid.appendChild(cellEl);
+      rowEls.push(cellEl);
+    }
+    mazeCellEls.push(rowEls);
+  }
+
+  function drawWalls(){
+    for(var r=0;r<mazeRows;r++){
+      for(var c=0;c<mazeCols;c++){
+        var w = mazeCellsData[r][c].walls;
+        var el = mazeCellEls[r][c];
+        el.style.borderTop = w.top ? '2px solid var(--ink)' : '2px solid transparent';
+        el.style.borderRight = w.right ? '2px solid var(--ink)' : '2px solid transparent';
+        el.style.borderBottom = w.bottom ? '2px solid var(--ink)' : '2px solid transparent';
+        el.style.borderLeft = w.left ? '2px solid var(--ink)' : '2px solid transparent';
+      }
+    }
+  }
+  drawWalls();
+
+  function renderMaze(){
+    for(var r=0;r<mazeRows;r++){
+      for(var c=0;c<mazeCols;c++){
+        var el = mazeCellEls[r][c];
+        el.classList.remove('player','target');
+        el.textContent = '';
+        if(r === targetPos.row && c === targetPos.col){
+          el.classList.add('target');
+          el.textContent = '♥';
+        }
+        if(r === playerPos.row && c === playerPos.col){
+          el.classList.add('player');
+        }
+      }
+    }
+  }
+  renderMaze();
+
+  function tryMove(dir){
+    if(mazeSolved) return;
+    var cellWalls = mazeCellsData[playerPos.row][playerPos.col].walls;
+    if(cellWalls[dir]) return;
+    var d = directions.filter(function(x){ return x.wall === dir; })[0];
+    playerPos.row += d.dr;
+    playerPos.col += d.dc;
+    renderMaze();
+    if(playerPos.row === targetPos.row && playerPos.col === targetPos.col){
+      mazeSolved = true;
+      mazeSuccess.classList.add('show');
+    }
+  }
+
+  document.addEventListener('keydown', function(e){
+    if(!document.getElementById('screen-maze').classList.contains('active')) return;
+    if(e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') tryMove('top');
+    else if(e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') tryMove('bottom');
+    else if(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') tryMove('left');
+    else if(e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') tryMove('right');
+  });
+
+  document.getElementById('dpad-up').addEventListener('click', function(){ tryMove('top'); });
+  document.getElementById('dpad-down').addEventListener('click', function(){ tryMove('bottom'); });
+  document.getElementById('dpad-left').addEventListener('click', function(){ tryMove('left'); });
+  document.getElementById('dpad-right').addEventListener('click', function(){ tryMove('right'); });
+
+  document.getElementById('maze-to-quiz-btn').addEventListener('click', function(){
+    showScreen('screen-quiz');
+  });
+
+
+  var quizQuestions = [
+    { q:"Mikä on mun kengän koko?", options:["36,5","38","38,5","37"], correct:1 },
+    { q:"Entä mikä on mun lempikukka?", options:["ruusut","orvokit","tulppaanit","orkideat"], correct:2 },
+    { q:"Mun syntymäpäivä?", options:["14.9.","15.9.","16.9.","12.9."], correct:1 },
+    { q:"Lempivuodenaika?", options:["syksy","kesä","talvi","kevät"], correct:0 },
+    { q:"Mikä on maitosuklaa?", options:["Suklaata?","Pesukarhu","Koira","Joku lelu"], correct:1 },
+    { q:"Mikä näistä vaihtoehdoista on mun lempiruoka?", options:["Pizza","Happy Meal","Nachot"], correct:1 },
+    { q:"Missä näistä asuisin mieluiten?", options:["Rannalla","Kaupungin lähellä","Maalla","Vuoren päällä"], correct:1 },
+    { q:"Minne haluaisin matkustaa?", options:["Kreikkaan","Espanjaan","Saksaan","Koreaan"], correct:3 },
+    { q:"Mun lempiherkku?", options:["Karkit","Salamitikku","Sipsit","Popcorn"], correct:2 },
+    { q:"Mikä on mun yleisin mäkkitilaus?", options:["Juustohamppari, 4 nugettia, 4 chili cheese tops","Joka kerta jotain uutta","Big Mac ateria","9 chili cheese tops + tuplajuusto"], correct:0 }
+  ];
+
+  var quizIndex = 0;
+  var quizScore = 0;
+
+  var quizProgress = document.getElementById('quiz-progress');
+  var quizQuestionText = document.getElementById('quiz-question-text');
+  var quizOptionsEl = document.getElementById('quiz-options');
+  var quizQuestionView = document.getElementById('quiz-question-view');
+  var quizResultView = document.getElementById('quiz-result');
+  var quizScoreText = document.getElementById('quiz-score-text');
+  var quizVerdict = document.getElementById('quiz-verdict');
+
+  function renderQuizQuestion(){
+    var item = quizQuestions[quizIndex];
+    quizProgress.textContent = 'kysymys ' + (quizIndex + 1) + ' / ' + quizQuestions.length;
+    quizQuestionText.textContent = item.q;
+    quizOptionsEl.innerHTML = '';
+    item.options.forEach(function(opt, i){
+      var btn = document.createElement('button');
+      btn.className = 'quiz-option';
+      btn.textContent = opt;
+      btn.addEventListener('click', function(){
+        answerQuiz(i);
+      });
+      quizOptionsEl.appendChild(btn);
+    });
+  }
+
+  function answerQuiz(chosenIndex){
+    var item = quizQuestions[quizIndex];
+    var buttons = quizOptionsEl.querySelectorAll('.quiz-option');
+    buttons.forEach(function(b){ b.disabled = true; });
+    buttons[item.correct].classList.add('correct');
+    if(chosenIndex === item.correct){
+      quizScore++;
+    } else {
+      buttons[chosenIndex].classList.add('wrong');
+    }
+    setTimeout(function(){
+      quizIndex++;
+      if(quizIndex < quizQuestions.length){
+        renderQuizQuestion();
+      } else {
+        showQuizResult();
+      }
+    }, 900);
+  }
+
+  function showQuizResult(){
+    quizQuestionView.style.display = 'none';
+    quizResultView.style.display = 'block';
+    quizScoreText.textContent = quizScore + '/' + quizQuestions.length;
+    var ratio = quizScore / quizQuestions.length;
+    var verdict;
+    if(ratio === 1){
+      verdict = "kaikki oikein ;O.";
+    } else if(ratio >= 0.7){
+      verdict = "Ihan ok :>.";
+    } else if(ratio >= 0.4){
+      verdict = "Eipaha (vähä kyl).";
+    } else {
+      verdict = "Miten sait näi vähä...";
+    }
+    quizVerdict.textContent = verdict;
+  }
+
+  renderQuizQuestion();
+
+  document.getElementById('quiz-to-final-btn').addEventListener('click', function(){
+    startMelody();
+    showScreen('screen-final');
+  });
+
+  
+  var correctPassword = '280225';
+
+  var pinRow = document.getElementById('pin-row');
+  var pinBoxes = Array.prototype.slice.call(document.querySelectorAll('.pin-box'));
+  var pinError = document.getElementById('pin-error');
+
+  pinBoxes.forEach(function(box, i){
+    box.addEventListener('input', function(){
+      box.value = box.value.replace(/[^0-9]/g, '').slice(0,1);
+      if(box.value && i < pinBoxes.length - 1){
+        pinBoxes[i+1].focus();
+      }
+      checkPin();
+    });
+    box.addEventListener('keydown', function(e){
+      if(e.key === 'Backspace' && !box.value && i > 0){
+        pinBoxes[i-1].focus();
+      }
+    });
+  });
+
+  function checkPin(){
+    var entered = pinBoxes.map(function(b){ return b.value; }).join('');
+    if(entered.length < pinBoxes.length) return;
+    if(entered === correctPassword){
+      pinError.textContent = '';
+      showScreen('screen-envelope');
+    } else {
+      pinError.textContent = "hmm, not quite — try again";
+      pinRow.classList.remove('shake');
+      void pinRow.offsetWidth;
+      pinRow.classList.add('shake');
+      setTimeout(function(){
+        pinBoxes.forEach(function(b){ b.value = ''; });
+        pinBoxes[0].focus();
+      }, 300);
+    }
+  }
+
+
+  var audioCtx = null;
+  var melodyTimer = null;
+  var melodyPlaying = false;
+
+  var melody = [
+    [523.25, 1], [587.33, 1], [659.25, 1], [523.25, 1],
+    [659.25, 1], [698.46, 1], [783.99, 2],
+    [698.46, 1], [659.25, 1], [587.33, 1], [523.25, 1],
+    [587.33, 1], [523.25, 2],
+    [440.00, 1], [493.88, 1], [523.25, 1], [587.33, 1],
+    [523.25, 4]
+  ];
+  var beatMs = 260;
+
+  function playNote(freq, beats){
+    if(!audioCtx) return;
+    var now = audioCtx.currentTime;
+    var dur = (beats * beatMs / 1000) * 0.85;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.03);
+    gain.gain.linearRampToValueAtTime(0, now + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.05);
+  }
+
+  function scheduleMelody(){
+    var i = 0;
+    function step(){
+      if(!melodyPlaying) return;
+      var note = melody[i % melody.length];
+      playNote(note[0], note[1]);
+      melodyTimer = setTimeout(step, note[1] * beatMs);
+      i++;
+    }
+    step();
+  }
+
+  function startMelody(){
+    try{
+      if(!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if(audioCtx.state === 'suspended'){
+        audioCtx.resume();
+      }
+      melodyPlaying = true;
+      scheduleMelody();
+    }catch(e){
+
+    }
+  }
+
+  function stopMelody(){
+    melodyPlaying = false;
+    if(melodyTimer) clearTimeout(melodyTimer);
+  }
+
+  var musicToggle = document.getElementById('music-toggle');
+  musicToggle.addEventListener('click', function(){
+    if(melodyPlaying){
+      stopMelody();
+      musicToggle.textContent = '♪ play song';
+    } else {
+      startMelody();
+      musicToggle.textContent = '♪ pause song';
+    }
+  });
+
+})();
+</script>
+
+</body>
+</html>
